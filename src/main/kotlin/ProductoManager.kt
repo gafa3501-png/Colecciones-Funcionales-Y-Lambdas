@@ -19,6 +19,7 @@ class ProductoManager {
     // Parte A: Operaciones con Map
 
     fun obtenerNombres(productos: List<Producto>): List<String> {
+        return productos.map { it.nombre }
         TODO("Implementar: Debe retornar una lista con solo los nombres de los productos")
     }
 
@@ -26,16 +27,19 @@ class ProductoManager {
         productos: List<Producto>,
         descuentoPorcentaje: Double,
     ): List<Double> {
+        return productos.map { it.precio - (it.precio * (descuentoPorcentaje / 100) )  }
         TODO("Implementar: Debe retornar una lista con los precios después de aplicar el descuento")
     }
 
     fun generarEtiquetas(productos: List<Producto>): List<String> {
+        return productos.map {"${it.nombre} - $${it.precio} (${if (it.enStock) "Disponible" else "Agotado"})"}
         TODO("Implementar: Debe generar etiquetas en formato 'nombre - \$precio (estado)'")
     }
 
     // Parte B: Operaciones con Filter
 
     fun obtenerProductosEnStock(productos: List<Producto>): List<Producto> {
+        return productos.filter { it.enStock }
         TODO("Implementar: Debe retornar solo los productos que están en stock")
     }
 
@@ -44,6 +48,7 @@ class ProductoManager {
         precioMin: Double,
         precioMax: Double,
     ): List<Producto> {
+        return productos.filter { it.precio}
         TODO("Implementar: Debe retornar productos cuyo precio esté entre precioMin y precioMax")
     }
 
