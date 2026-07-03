@@ -34,49 +34,61 @@ class UsuarioBuilder {
     // Parte A: Uso del parámetro implícito 'it'
 
     fun procesarNumeros(numeros: List<Int>): List<Int> {
-        TODO("Implementar: Filtrar números pares y multiplicarlos por 10, usando 'it'")
+        return numeros.filter { it % 2 == 0 }
+            .map { it * 10 }
     }
 
     fun validarUsuarios(usuarios: List<Usuario>): List<List<Validacion>> {
-        TODO(
-            """
-            Implementar validación de usuarios usando 'it':
-            - Validar que el nombre no esté vacío
-            - Validar que el email contenga '@'
-            - Validar que tenga al menos un rol
-            Retornar lista de validaciones por cada usuario
-        """,
-        )
+        return usuarios.map {
+            listOf(
+                Validacion(
+                    campo = "nombre",
+                    valido = it.nombre.isNotEmpty(),
+                    mensaje = "El nombre no puede estar vacío"
+                ),
+                Validacion(campo = "email", valido = '@' in it.email, mensaje = "El email debe contener un @"),
+                Validacion(
+                    campo = "roles",
+                    valido = it.roles.isNotEmpty(),
+                    mensaje = "El usuario debe tener al menos un rol"
+                )
+            )
+        }
     }
 
     fun procesarTextos(textos: List<String>): List<String> {
-        TODO("Implementar: Limpiar espacios, convertir a minúsculas y filtrar vacíos usando 'it'")
+        return textos.map { it.trim().lowercase() } // Modifica cada texto con 'it'
+            .filter { it.isNotEmpty() }   // Filtra los que no estén vacíos
     }
 
     // Parte B: Función run
 
     fun calcularNivelAcceso(usuario: Usuario): Int {
-        TODO(
-            """
-            Implementar usando 'run':
-            - Si activo: +10 puntos
-            - Por cada rol: +5 puntos
-            - Si email contiene '@empresa.com': +5 puntos
-        """,
-        )
+        return usuario.run {
+            val puntosActivo = if (activo) 10 else 0
+            val puntosRoles = roles.size * 5
+            val puntosEmail = if (email.contains("@empresa.com")) 5 else 0
+
+            puntosActivo + puntosRoles + puntosEmail
+        }
     }
 
     fun crearUsuarioConTipo(tipo: String): Usuario {
-        TODO(
-            """
-            Implementar usando 'run' para decidir configuración:
-            - Si tipo es "ADMIN": roles=[ADMIN], nivelPrivacidad=3, notificaciones=true
-            - Si tipo es "USER": roles=[USER], nivelPrivacidad=1, notificaciones=false
-            - Otros casos: configuración por defecto
-        """,
-        )
-    }
+        return Usuario().run {
+            when (tipo) {
+                "ADMIN" -> {
+                    roles = mutableListOf("ADMIN")
+                    configuracion = ConfiguracionUsuario(nivelPrivacidad = 3, notificaciones = true)
+                }
 
+                "USER" -> {
+                    roles = mutableListOf("USER")
+                    configuracion = ConfiguracionUsuario(nivelPrivacidad = 1, notificaciones = false)
+                }
+            }
+            this
+        }
+    }
     // Parte C: Función apply
 
     fun crearUsuarioCompleto(
@@ -84,22 +96,20 @@ class UsuarioBuilder {
         email: String,
         roles: List<String>,
     ): Usuario {
-        TODO(
-            """
-            Implementar usando 'apply':
-            - Crear usuario y configurar todas sus propiedades
-            - Establecer activo = true
-            - Asignar roles
-            - Crear configuración por defecto
-        """,
-        )
+        return Usuario().apply {
+            this.nombre = nombre
+            this.email = email
+            this.roles = roles.toMutableList()
+            this.activo = true
+            this.configuracion = ConfiguracionUsuario()
+        }
     }
 
     fun actualizarUsuario(
         usuario: Usuario,
         actualizacion: Usuario.() -> Unit,
     ): Usuario {
-        TODO("Implementar: Usar 'apply' para aplicar la función de actualización al usuario")
+        return usuario.apply(actualizacion)
     }
 
     // Parte D: Función also
@@ -109,34 +119,29 @@ class UsuarioBuilder {
         email: String,
         onLog: (String) -> Unit,
     ): Usuario {
-        TODO(
-            """
-            Implementar usando 'also' para logging:
-            - Crear usuario
-            - Loggear "Usuario creado: [nombre]"
-            - Asignar email y loggear "Email asignado: [email]"
-            - Activar usuario y loggear "Usuario activado"
-        """,
-        )
+        return Usuario(nombre = nombre).also { onLog("Usuario creado: $nombre") }
+            .also { it.email = email; onLog("Email asignado: $email") }
+            .also {
+                it.activo = true; onLog("Usuario activado")
+            }
     }
 
     fun crearYValidar(
         nombre: String,
         email: String,
     ): Pair<Usuario, Boolean> {
-        TODO(
-            """
-            Implementar usando 'also' para validación:
-            - Crear usuario
-            - Validar que nombre no esté vacío y email contenga '@'
-            - Retornar par (usuario, esValido)
-        """,
-        )
+        var esValido = false
+        val usuario = Usuario(nombre = nombre, email = email).also {
+            esValido = it.nombre.isNotEmpty() && '@' in it.email
+        }
+        return Pair(usuario, esValido)
     }
+
 
     // Parte E: Función let
 
     fun procesarEmailOpcional(email: String?): String {
+        return email?.let { "Usuario con email: $it" } ?: "Usuario sin email"
         TODO(
             """
             Implementar usando 'let':
@@ -147,6 +152,11 @@ class UsuarioBuilder {
     }
 
     fun generarMensajesBienvenida(usuarios: List<Usuario>): List<String> {
+        return usuarios.mapNotNull { usuario ->
+            usuario.takeIf { it.activo && it.email.isNotEmpty() }?.let {
+                "Bienvenido/a ${it.nombre} (${it.email})"
+            }
+        }
         TODO(
             """
             Implementar usando 'let':
@@ -159,6 +169,21 @@ class UsuarioBuilder {
     // Parte F: Combinación de Scope Functions
 
     fun procesarUsuarioComplejo(datosBase: Map<String, String>): Usuario? {
+        val nombre = datosBase["nombre"] ?: return null
+        val email = datosBase["email"] ?: return null
+        val departamento = datosBase["departamento"]
+
+        return Usuario().run {
+            apply {
+                this.nombre = nombre
+                this.email = email
+            }.also {
+                if (departamento == "IT") {
+                    it.roles.add("IT_USER")
+                    it.configuracion.tema = "oscuro"
+                }
+            }
+        }
         TODO(
             """
             Implementar combinando scope functions:
@@ -172,6 +197,21 @@ class UsuarioBuilder {
     }
 
     fun procesarLoteUsuarios(usuarios: List<Usuario>): List<Usuario> {
+        return usuarios.map { usuario ->
+            usuario.apply {
+                activo = true
+            }.also {
+                if (it.roles.isEmpty()) it.roles.add("USER")
+            }.apply {
+                configuracion.notificaciones = true
+            }.run {
+                if (nombre == "Admin") {
+                    roles.add("ADMIN")
+                    configuracion.nivelPrivacidad = 3
+                }
+                this
+            }
+        }
         TODO(
             """
             Implementar pipeline con scope functions:
@@ -184,6 +224,34 @@ class UsuarioBuilder {
     }
 
     fun parsearYCrearUsuario(datosRaw: String): Usuario? {
+        return try {
+            val mapa = datosRaw.split("|")
+                .filter { it.contains(":") }
+                .associate {
+                    val partes = it.split(":")
+                    partes[0].trim() to partes[1].trim()
+                }
+
+            if (mapa.isEmpty()) return null
+
+            Usuario().apply {
+                id = mapa["id"]?.toIntOrNull() ?: 0
+                nombre = mapa["nombre"] ?: ""
+                email = mapa["email"] ?: ""
+                activo = mapa["activo"]?.toBooleanStrictOrNull() ?: false
+                mapa["roles"]?.let { r ->
+                    roles = r.split(",").map { it.trim() }.toMutableList()
+                }
+                configuracion = ConfiguracionUsuario().apply {
+                    tema = mapa["tema"] ?: "claro"
+                    idioma = mapa["idioma"] ?: "es"
+                }
+            }
+        } catch (e: Exception) {
+            null
+        }
+
+
         TODO(
             """
             Implementar parsing completo:
@@ -195,4 +263,5 @@ class UsuarioBuilder {
         )
     }
 }
+
 
